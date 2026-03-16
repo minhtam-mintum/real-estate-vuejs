@@ -1,4 +1,4 @@
-import axios, { AxiosError, AxiosRequestConfig } from 'axios'
+import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
 import configApi from './configApi.json'
 import { useMutation } from '@tanstack/vue-query'
 export const api = axios.create({
@@ -8,7 +8,7 @@ export const api = axios.create({
 export const request = async (config: AxiosRequestConfig) => {
   return await api.request(config)
 }
-const axiosRequestConfig = (configAxios: AxiosRequestConfig, token?: string) => {
+export const axiosRequestConfig = (configAxios: AxiosRequestConfig, token?: string) => {
   const newConfig: AxiosRequestConfig = {
     ...configAxios,
     headers: { ...configAxios.headers, token },
@@ -17,29 +17,33 @@ const axiosRequestConfig = (configAxios: AxiosRequestConfig, token?: string) => 
   }
   return newConfig
 }
-export interface IResponseData {
+export interface IResponseData<T = never> {
   code: string
-  data: never
+  data: T
   messages?: string
 }
 export function useRequest(
   configApi: AxiosRequestConfig,
   resFunc: Record<string, (res: never, cachePayload?: unknown) => void>,
+  keys?: string[],
 ) {
   return useMutation({
+    mutationKey: [configApi.url ?? '', ...(keys ?? [])],
     mutationFn: async (data: unknown) => {
-      return await request(
+      const response = await request(
         axiosRequestConfig({
           ...configApi,
           data,
         }),
       )
+
+      return response.data
     },
-    onSuccess: (response: { data: IResponseData }, v) => {
-      const resolve = resFunc[response.data.code]
+    onSuccess: (response: IResponseData, v) => {
+      const resolve = resFunc[response.code]
       try {
         if (resolve) {
-          resolve(response.data.data, v)
+          resolve(response.data, v)
         } else {
           throw 'request error'
         }

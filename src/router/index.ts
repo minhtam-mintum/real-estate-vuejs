@@ -1,13 +1,14 @@
 import MainLayout from '@/layouts/MainLayout.vue'
+import { EnumPath } from '@/utils/paths'
 import { createRouter, createWebHistory } from 'vue-router'
 const routes = [
   {
-    path: '/',
+    path: EnumPath.home,
     component: MainLayout,
     children: [
       {
         path: '',
-        component: () => import('@/pages/HomePage.vue'),
+        component: () => import('@/pages/homePage/HomePage.vue'),
       },
     ],
   },
